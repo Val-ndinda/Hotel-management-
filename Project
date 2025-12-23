@@ -1,0 +1,200 @@
+# Hotel Management System
+# Valentine Ndinda
+# ABMI/00956/2023
+
+class Client:
+    def __init__(self, record_id, name, phone, service_choice, cost, discount, total, pay_method):
+        self.record_id = record_id
+        self.name = name
+        self.phone = phone
+        self.service_choice = service_choice
+        self.cost = cost
+        self.discount = discount
+        self.total = total
+        self.pay_method = pay_method
+
+    def summary(self):
+        return (
+            f"ID: {self.record_id} | Name: {self.name} | Phone: {self.phone} | "
+            f"Service: {service_name(self.service_choice)} | Cost: KSh {self.cost} | "
+            f"Discount: KSh {self.discount} | Total: KSh {self.total} | "
+            f"Payment: {self.pay_method}"
+        )
+
+
+
+class PremiumClient(Client):
+    def __init__(self, record_id, name, phone, service_choice, cost, discount, total, pay_method, loyalty_points=0):
+        super().__init__(record_id, name, phone, service_choice, cost, discount, total, pay_method)
+        self.loyalty_points = loyalty_points
+
+
+    def summary(self):
+        base = super().summary()
+        return base + f" | Status: Premium | Loyalty Points: {self.loyalty_points}"
+
+
+class Service:
+    def calculate(self):
+        raise NotImplementedError("Subclasses must implement calculate()")
+
+
+class RoomService(Service):
+    def calculate(self):
+        cost = 3000
+        discount = 0.10 * cost
+        return cost, discount, cost - discount
+
+
+class MealService(Service):
+    def calculate(self):
+        cost = 2500
+        discount = 0.05 * cost
+        return cost, discount, cost - discount
+
+
+class LaundryService(Service):
+    def calculate(self):
+        cost = 1500
+        discount = 0.30 * cost
+        return cost, discount, cost - discount
+
+
+# In-memory store
+all_records = []
+
+
+def service_name(choice: str) -> str:
+    mapping = {"1": "Room service", "2": "Meal service", "3": "Laundry service"}
+    return mapping.get(choice, "Unknown")
+
+
+def get_service(choice: str):
+    if choice == "1":
+        return RoomService()
+    elif choice == "2":
+        return MealService()
+    elif choice == "3":
+        return LaundryService()
+    else:
+        return None
+
+
+def add_client():
+    print("\n-- Add new client --")
+    record_id = input("Enter client ID: ").strip()
+    name = input("Enter name: ").strip()
+    phone = input("Enter phone number: ").strip()
+
+    print("Services: 1. Room service  2. Meal service  3. Laundry service")
+    service_choice = input("Enter service choice (1/2/3): ").strip()
+
+    service_obj = get_service(service_choice)
+    if service_obj is None:
+        print("Invalid service choice.\n")
+        return
+
+    cost, discount, total = service_obj.calculate()
+    print(f"\nTotal to pay: KSh {total}")
+    pay_method = input("Payment method (Credit Card or M-Pesa): ").strip()
+
+    # Ask if client is premium
+    is_premium = input("Is this a premium client? (y/n): ").strip().lower()
+    if is_premium == "y":
+        client_obj = PremiumClient(record_id, name, phone, service_choice, cost, discount, total, pay_method, loyalty_points=100)
+    else:
+        client_obj = Client(record_id, name, phone, service_choice, cost, discount, total, pay_method)
+
+    all_records.append(client_obj)
+    print("Client added successfully.\n")
+
+
+def view_all_clients():
+    print("\n-- View all clients --")
+    if not all_records:
+        print("No records found.\n")
+        return
+
+    for c in all_records:
+        print(c.summary())
+    print()
+
+
+def search_by_id():
+    print("\n-- Search client by ID --")
+    search_id = input("Enter ID to search: ").strip()
+    found = False
+    for c in all_records:
+        if c.record_id == search_id:
+            found = True
+            print("Client found:")
+            print(c.summary())
+            break
+    if not found:
+        print("Client not found.\n")
+
+
+def update_client():
+    print("\n-- Update client details --")
+    update_id = input("Enter ID to update: ").strip()
+
+    target = None
+    for c in all_records:
+        if c.record_id == update_id:
+            target = c
+            break
+
+    if target is None:
+        print("Client not found.\n")
+        return
+
+    print("Leave a field blank to keep existing value.")
+    new_phone = input(f"Enter new phone (current: {target.phone}): ").strip()
+    new_name = input(f"Enter new name (current: {target.name}): ").strip()
+
+    print("Update service? 1. Room  2. Meal  3. Laundry  (or press Enter to skip)")
+    new_service = input("Enter new service choice (1/2/3): ").strip()
+
+    if new_phone:
+        target.phone = new_phone
+    if new_name:
+        target.name = new_name
+
+    if new_service in {"1", "2", "3"}:
+        target.service_choice = new_service
+        service_obj = get_service(new_service)
+        cost, discount, total = service_obj.calculate()
+        target.cost = cost
+        target.discount = discount
+        target.total = total
+
+    print("Client updated successfully!\n")
+
+
+def main_menu():
+    while True:
+        print("=== HOTEL MANAGEMENT SYSTEM ===")
+        print("1. Add new client")
+        print("2. View all clients")
+        print("3. Search client by ID")
+        print("4. Update client")
+        print("5. Exit")
+        choice = input("Enter your choice: ").strip()
+
+        if choice == "1":
+            add_client()
+        elif choice == "2":
+            view_all_clients()
+        elif choice == "3":
+            search_by_id()
+        elif choice == "4":
+            update_client()
+        elif choice == "5":
+            print("Exit - Thank you for using the system!!")
+            break
+        else:
+            print("Invalid choice, please try again.\n")
+
+
+if __name__ == "__main__":
+    main_menu()
